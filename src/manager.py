@@ -23,3 +23,19 @@ class Manager:
             if tenant.apartment not in self.apartments:
                 return False
         return True
+    
+    def get_apartment_costs(self, apartment_key, year, month) -> float:
+        if apartment_key not in self.apartments:
+            return None
+        
+        if month is not None and (month > 1 or month < 12):
+            total_cost = sum(
+            bill.amount_pln for bill in self.bills 
+            if bill.apartment == apartment_key 
+                and bill.settlement_year == year 
+                and bill.settlement_month == month
+            )
+            return total_cost
+        else:
+            return 0
+        
