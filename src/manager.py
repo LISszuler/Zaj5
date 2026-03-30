@@ -1,4 +1,5 @@
-from src.models import Apartment, Bill, Parameters, Tenant, Transfer
+from src.models import Apartment, Bill, Parameters, Tenant, Transfer, TenantSettlement
+
 
 
 class Manager:
@@ -30,12 +31,28 @@ class Manager:
         if month is not None and (month < 1 or month > 12):
             return 0.0
         
-
         total_cost = sum(
             bill.amount_pln for bill in self.bills 
             if bill.apartment == apartment_key 
             and (bill.settlement_year == year or year is None)
-            and (bill.settlement_month == month or year is None)
+            and (bill.settlement_month == month or month is None)
         )
         return(total_cost)
         
+    def get_apartment_balance(self, apartment_key: str, year: int, month: int) -> float:
+        if apartment_key not in self.apartments:
+            return None
+        
+        costs = self.get_apartment_costs(apartment_key, year, month)
+        
+        return 0.0 - costs
+    
+    def create_tenant_settlements(self, apartment_key: str, year: int, month: int) -> list[TenantSettlement]:
+        keys = [k for k, v in self.tenants.items() if v.apartment == apartment_key]
+        if not keys: return []
+
+        share = self.get_apartment_costs(apartment_key, year, month) / len(keys)
+        return [TenantSettlement(
+            tenant=t, apartment_settlement=apartment_key, month=month, year=year,
+            rent_pln=0.0, bills_pln=share, total_due_pln=share, balance_pln=-share
+        ) for t in keys]
